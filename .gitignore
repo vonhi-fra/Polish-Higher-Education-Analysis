@@ -1,0 +1,11 @@
+# Duże pliki danych
+employees.rds
+
+# R artifacts
+.RData
+.Rhistory
+.Rproj.user/
+*.Rproj
+
+# Wygenerowane pliki
+*.png
