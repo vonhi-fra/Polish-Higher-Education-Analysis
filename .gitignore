@@ -1,6 +1,3 @@
-# Duże pliki danych
-employees.rds
-
 # R artifacts
 .RData
 .Rhistory
