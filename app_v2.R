@@ -131,6 +131,22 @@ if (file.exists(profil_path)) {
   })
 }
 
+# dane na poziomie instytucji – potrzebne do boxplotów
+profil_inst <- NULL
+profil_inst_ok <- FALSE
+
+profil_inst_path <- "profile_inst.rds"
+if (!file.exists(profil_inst_path)) profil_inst_path <- "../profile_inst.rds"
+
+if (file.exists(profil_inst_path)) {
+  tryCatch({
+    profil_inst    <- readRDS(profil_inst_path)
+    profil_inst_ok <- TRUE
+  }, error = function(e) {
+    warning("Błąd ładowania profile_inst.rds: ", conditionMessage(e))
+  })
+}
+
 # -------------------------------------------------------
 # UI
 # -------------------------------------------------------
@@ -325,6 +341,29 @@ ui <- page_navbar(
             full_screen = TRUE,
             card_header("Mocne ewaluacje / inst."),
             card_body(plotlyOutput("wykres_woj_eval", height = "380px"))
+          )
+        ),
+        card(
+          full_screen = TRUE,
+          card_header("Rozkład wskaźników wewnątrz województw – boxploty"),
+          card_body(
+            if (profil_inst_ok) {
+              navset_card_tab(
+                nav_panel("Projekty / inst.",
+                          plotlyOutput("box_proj", height = "420px")),
+                nav_panel("Dyscypliny / inst.",
+                          plotlyOutput("box_disc", height = "420px")),
+                nav_panel("Mocne ewaluacje / inst.",
+                          plotlyOutput("box_eval", height = "420px"))
+              )
+            } else {
+              p("Boxploty wymagają pliku ",
+                tags$code("profile_inst.rds"),
+                " z danymi na poziomie instytucji.",
+                tags$br(),
+                "Wygeneruj go skryptem i umieść w katalogu aplikacji.",
+                style = "color:#aaa; font-size:0.9rem; padding:1rem;")
+            }
           )
         )
       )
@@ -682,6 +721,68 @@ server <- function(input, output, session) {
   output$wykres_woj_eval <- renderPlotly({
     validate(need(profil_ok && !is.null(profil_woj), profil_msg))
     .woj_lollipop(profil_woj, "eval_na_inst", "Mocne ewaluacje / inst.", dot_color = "#9b59b6")
+  })
+
+  # -------------------------------------------------------
+  # Boxploty – rozkład wewnątrz województw
+  # -------------------------------------------------------
+
+  # Buduje poziomy boxplot z instytucji, posortowany wg mediany.
+  .woj_boxplot <- function(col, x_label, fill_color) {
+    validate(need(profil_inst_ok && !is.null(profil_inst),
+                  "Brak pliku profile_inst.rds."))
+
+    mediany <- profil_inst %>%
+      group_by(woj_label) %>%
+      summarise(med = median(.data[[col]], na.rm = TRUE), .groups = "drop") %>%
+      arrange(med)
+
+    d <- profil_inst %>%
+      mutate(woj_ord = factor(woj_label, levels = mediany$woj_label),
+             val_    = .data[[col]],
+             tooltip = paste0(woj_label, "\nwartość: ", round(.data[[col]], 2)))
+
+    p <- ggplot(d, aes(x = val_, y = woj_ord, text = tooltip)) +
+      geom_boxplot(
+        fill    = fill_color,
+        color   = TEKST,
+        alpha   = 0.65,
+        outlier.colour = TEKST,
+        outlier.size   = 1.8,
+        linewidth      = 0.5
+      ) +
+      labs(x = x_label, y = NULL) +
+      theme_minimal(base_size = 12) +
+      theme(
+        panel.grid.major.y = element_blank(),
+        panel.grid.minor   = element_blank(),
+        axis.title.x       = element_text(color = TEKST, size = 11),
+        axis.text          = element_text(color = TEKST, size = 10),
+        plot.background    = element_rect(fill = TLO_KARTY, color = NA),
+        panel.background   = element_rect(fill = TLO_KARTY, color = NA)
+      )
+
+    ggplotly(p, tooltip = "text") %>%
+      layout(
+        paper_bgcolor = TLO_KARTY,
+        plot_bgcolor  = TLO_KARTY,
+        font  = list(color = TEKST, size = 12),
+        xaxis = list(color = TEKST, gridcolor = "#3a3a52"),
+        yaxis = list(color = TEKST)
+      ) %>%
+      config(displayModeBar = FALSE)
+  }
+
+  output$box_proj <- renderPlotly({
+    .woj_boxplot("n_proj", "Liczba projektów (instytucja)", "#2C7FB8")
+  })
+
+  output$box_disc <- renderPlotly({
+    .woj_boxplot("n_disc", "Liczba dyscyplin (instytucja)", "#41B6C4")
+  })
+
+  output$box_eval <- renderPlotly({
+    .woj_boxplot("n_eval_mocne", "Mocne ewaluacje A+/A (instytucja)", "#9b59b6")
   })
 }
 
