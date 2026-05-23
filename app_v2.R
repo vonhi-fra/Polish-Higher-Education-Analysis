@@ -345,23 +345,23 @@ ui <- page_navbar(
         ),
         card(
           full_screen = TRUE,
-          card_header("Rozkład wskaźników wewnątrz województw – boxploty"),
+          card_header("Rozkład wewnątrz województw – boxploty (instytucje)"),
           card_body(
             if (profil_inst_ok) {
               navset_card_tab(
-                nav_panel("Projekty / inst.",
-                          plotlyOutput("box_proj", height = "420px")),
+                nav_panel("Pracownicy / inst.",
+                          plotlyOutput("box_pracownicy", height = "420px")),
                 nav_panel("Dyscypliny / inst.",
-                          plotlyOutput("box_disc", height = "420px")),
-                nav_panel("Mocne ewaluacje / inst.",
-                          plotlyOutput("box_eval", height = "420px"))
+                          plotlyOutput("box_dyscypliny", height = "420px"))
               )
             } else {
               p("Boxploty wymagają pliku ",
                 tags$code("profile_inst.rds"),
                 " z danymi na poziomie instytucji.",
                 tags$br(),
-                "Wygeneruj go skryptem i umieść w katalogu aplikacji.",
+                "Wygeneruj go skryptem ",
+                tags$code("generate_profile_inst.R"),
+                " i umieść w katalogu aplikacji.",
                 style = "color:#aaa; font-size:0.9rem; padding:1rem;")
             }
           )
@@ -773,16 +773,12 @@ server <- function(input, output, session) {
       config(displayModeBar = FALSE)
   }
 
-  output$box_proj <- renderPlotly({
-    .woj_boxplot("n_proj", "Liczba projektów (instytucja)", "#2C7FB8")
+  output$box_pracownicy <- renderPlotly({
+    .woj_boxplot("n_pracownicy", "Liczba pracowników naukowych", "#2C7FB8")
   })
 
-  output$box_disc <- renderPlotly({
-    .woj_boxplot("n_disc", "Liczba dyscyplin (instytucja)", "#41B6C4")
-  })
-
-  output$box_eval <- renderPlotly({
-    .woj_boxplot("n_eval_mocne", "Mocne ewaluacje A+/A (instytucja)", "#9b59b6")
+  output$box_dyscypliny <- renderPlotly({
+    .woj_boxplot("n_dyscyplin", "Liczba dyscyplin naukowych", "#41B6C4")
   })
 }
 
