@@ -1,8 +1,13 @@
-# R artifacts
-.RData
 .Rhistory
+.RData
 .Rproj.user/
 *.Rproj
+rsconnect/
 
-# Wygenerowane pliki
-*.png
+# plots written by project1.R
+/*.png
+
+# course deliverables kept locally (submission archive, video, reports)
+*.zip
+*.mp4
+*.docx

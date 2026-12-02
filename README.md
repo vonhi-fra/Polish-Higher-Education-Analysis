@@ -1,68 +1,82 @@
-# Uczelnie Wyższe w Polsce
+# Polish Higher Education Analysis
 
-**Projekt 2 – Eksploracja Danych (WDED 2026L)**
+Interactive Shiny app about Polish universities, research institutes and their academic staff. It is built on open data from the RAD-ON and POL-ON registries run by the Polish Ministry of Science: about 149,000 staff records and the national register of higher education and research institutions.
 
-Interaktywna aplikacja Shiny analizująca dane o uczelniach wyższych w Polsce na podstawie rejestrów RAD-ON i POL-ON.
+Team project for the Introduction to Data Exploration course (WDED) at Warsaw University of Technology, summer semester 2026. The app interface is in Polish.
 
-## Autorzy
+![Institution map](docs/screenshots/map.png)
 
-| Autor | Zakładka |
+<p>
+  <img src="docs/screenshots/profile.jpg" width="49%">
+  <img src="docs/screenshots/heatmap.png" width="49%">
+  <img src="docs/screenshots/ranking.jpg" width="49%">
+  <img src="docs/screenshots/professorship.jpg" width="49%">
+</p>
+
+## What's in the app
+
+| Tab | What it shows |
 |---|---|
-| Franciszek Bernat | Mapa ciepła, Rozkład czasowy, Ranking instytucji |
-| Paweł Korczagin | Mapa rozmieszczenia uczelni |
-| Jan Antoniewicz | Profile naukowe województw |
+| Mapa uczelni (map) | Institutions per voivodeship, as a count or per 100k residents, filtered by institution type |
+| Skala województw (regional scale) | Staff and institution counts per region, split into academic, vocational, PAN institutes and others |
+| Profil naukowy (research profile) | Regions ranked by per-institution indicators, and disciplines vs. professors per institution |
+| Mapa ciepła (heatmap) | Staff by degree or title across the top N disciplines, as counts or shares |
+| Kiedy uzyskano tytuły (timeline) | When degrees and titles were granted, 1960 to 2025 |
+| Ranking instytucji (ranking) | Searchable table of 524 institutions, filterable by degree, region and type |
+| Droga do profesury (path to professorship) | Years between a PhD and the professor title |
+| O projekcie (about) | Sources, team and dataset summary |
 
-## Temat
+Every tab has a short note on how to read the chart and the main takeaways in the sidebar. A few of them:
 
-Rozmieszczenie instytucji, profil naukowy województw oraz struktura stopni naukowych na podstawie danych RAD-ON / POL-ON.
+- Mazowieckie employs about a quarter of all academic staff, but per institution it ranks near the bottom, because many of its institutions are small vocational schools. Małopolskie and Lubelskie come out on top.
+- Doctors outnumber professors and habilitated doctors in every one of the largest disciplines.
+- The median time from PhD to the professor title is 19 years, and most professors get it 15 to 25 years after their doctorate.
 
-## Dane
+## Running it
 
-- **POL-ON** (pracownicy naukowi): [`radon.nauka.gov.pl/opendata/polon/employees`](https://radon.nauka.gov.pl/opendata/polon/employees)
-- **RAD-ON** (uczelnie, województwa): [`radon.nauka.gov.pl`](https://radon.nauka.gov.pl)
-
-Plik danych `employees.rds` należy umieścić w katalogu głównym repozytorium (nie jest dołączony ze względu na rozmiar ~40 MB).
-
-## Struktura repozytorium
-
-```
-.
-├── app_v2.R               # Główna aplikacja Shiny (wersja zespołowa)
-├── employees.rds          # Plik danych (nie w repo – pobierz lokalnie)
-├── notatki.md             # Dokumentacja i notatki projektowe
-├── Projekt_WDED_final.R   # Projekt 1 – statyczne wykresy (punkt wyjścia)
-└── wded_projekt_shiny/
-    └── app.R              # Poprzednia wersja aplikacji (AI-generowana)
-```
-
-## Uruchomienie
+You need R (tested on 4.4) and these packages:
 
 ```r
-# Wymagane pakiety
-install.packages(c("shiny", "bslib", "dplyr", "tidyr", "stringr",
-                   "ggplot2", "plotly", "viridis", "scales", "forcats", "DT"))
-
-# Uruchomienie
-shiny::runApp("app_v2.R")
+install.packages(c("shiny", "bslib", "dplyr", "tidyr", "stringr", "ggplot2",
+                   "plotly", "scales", "forcats", "DT", "leaflet", "sf"))
 ```
 
-> Plik `employees.rds` musi znajdować się w tym samym katalogu co `app_v2.R` (lub poziom wyżej).
+Then, from the repository root:
 
-## Zakładki aplikacji
+```r
+shiny::runApp()
+```
 
-| Zakładka | Zawartość |
-|---|---|
-| Mapa ciepła | Interaktywna macierz stopień × dyscyplina naukowa (top N) |
-| Kiedy uzyskano tytuły | Krzywe gęstości + histogram lat nadania stopni |
-| Ranking instytucji | Bar chart + tabela DT z filtrowaniem wg stopnia |
-| Mapa uczelni | Rozmieszczenie uczelni wg województwa i typu *(Paweł K.)* |
-| Profile województw | Profil naukowy województw – projekty, dyscypliny, wskaźniki *(Jan A.)* |
-| O projekcie | Opis, źródła danych, podział pracy, statystyki zbioru |
+or open `app.R` in RStudio and click Run App. All data is in the repo, so nothing has to be downloaded.
 
-## Harmonogram
+## Data
 
-| Data | Etap |
-|---|---|
-| 13.05.2026 | Prezentacja eksploracji, pomysły na wykresy |
-| 27.05.2026 | Prezentacja gotowych wykresów, prototyp aplikacji |
-| 09.06.2026 | **Termin oddania projektu** |
+| File | Source | Contents |
+|---|---|---|
+| `data/employees.rds` | [POL-ON employees API](https://radon.nauka.gov.pl/opendata/polon/employees) | 148,993 staff records, snapshot from May 2026 |
+| `data/institutions.csv` | [RAD-ON institution register](https://radon.nauka.gov.pl/dane/instytucje-systemu-szkolnictwa-wyzszego-i-nauki) | Type, region and status of each institution |
+| `data/profile_regions.rds`, `data/profile_institutions.rds` | RAD-ON | Per-region and per-institution aggregates (disciplines, research index) |
+| `data/voivodeships.geojson` | | Voivodeship boundaries for the map |
+
+Each staff record nests a person's degrees, titles and jobs. The app unnests them, keeps only each person's main place of work and merges degree variants such as "Doktor" and "Doktor sztuki". That leaves 85,203 people at 524 institutions. The ranking tab counts employment records (119,939), which is more than the number of people because one person can hold several positions.
+
+The regional profiles also use RAD-ON's [projects](https://radon.nauka.gov.pl/dane/projekty), [research evaluation](https://radon.nauka.gov.pl/dane/ewaluacja-dzialalnosci-naukowej) and [disciplines](https://radon.nauka.gov.pl/dane/dyscypliny-w-ktorych-prowadzona-jest-dzialalnosc-naukowa) datasets. Population figures for the per-100k view are approximate and set in `app.R`.
+
+## Project 1
+
+The app grew out of a static poster made earlier in the course: [docs/poster_project1.pdf](docs/poster_project1.pdf). `project1.R` has the code that downloads the POL-ON data from the API (it skips the download if `data/employees.rds` exists) and draws two of the poster's plots, the heatmap and the timeline.
+
+## Repository layout
+
+```
+app.R         Shiny app
+project1.R    POL-ON download and the static plots from Project 1
+data/         input data for the app
+docs/         Project 1 poster and app screenshots
+```
+
+## Authors
+
+- Franciszek Bernat: heatmap, timeline, institution ranking, path to professorship
+- Paweł Korczagin: institution map
+- Jan Antoniewicz: regional scale, research profile
